@@ -2,16 +2,15 @@
   'use strict';
 
   // =========================================================================
-  // Config — lower resolution = bigger, clearer characters (easier to read)
+  // Config — grid adapts to screen so the bouquet fills mobile portrait screens
   // =========================================================================
-  const COLS = 62;
-  const ROWS = 46;
-  const TOTAL = COLS * ROWS;
   const CHAR_ASPECT = 0.56;
   const RAMP = ' .:-=+*#%@';
   const RAMP_LEN = RAMP.length;
-
   const RIBBON_TEXT = 'มาง้ออะหายงอลได้ไหม';
+  const WAIST_Y = -0.62;
+
+  let COLS = 62, ROWS = 46, TOTAL = COLS * ROWS;
 
   function mulberry32(seed) {
     let a = seed >>> 0;
@@ -40,12 +39,9 @@
     return { r, u, f };
   }
 
-  const WAIST_Y = -0.62;
-
   // =========================================================================
   // Geometry
   // =========================================================================
-  // Wrapping paper: slim stem bottom, wide flared cone, tall back collar
   function buildWrap() {
     const pts = [];
     const nu = 48, nv = 72;
@@ -66,16 +62,15 @@
         const R = rad + pleat;
         const [nx, ny, nz] = norm(c, u < waistU ? 0.2 : -0.2, s + 0.3);
         let col = [140, 145, 158];
-        if (s < -0.1 && u > 0.45) col = [200, 205, 218]; // inner lining
-        if (u > 0.93) col = [235, 238, 248]; // rim
-        if (s > 0.25 && u > waistU && u < 0.9) col = [110, 114, 126]; // front pocket darker
+        if (s < -0.1 && u > 0.45) col = [200, 205, 218];
+        if (u > 0.93) col = [235, 238, 248];
+        if (s > 0.25 && u > waistU && u < 0.9) col = [110, 114, 126];
         pts.push({ x: R * c * 1.05, y, z: R * s * 0.85, nx, ny, nz, r: col[0], g: col[1], b: col[2], u });
       }
     }
     return pts;
   }
 
-  // Bow above the message ribbon + tails below
   function buildBow() {
     const pts = [];
     const bowY = WAIST_Y + 0.13;
@@ -91,7 +86,6 @@
         }
       }
     }
-    // knot
     for (let a = 0; a < 10; a++) {
       for (let b = 0; b < 12; b++) {
         const ph = (a / 9) * Math.PI, th = (b / 12) * Math.PI * 2;
@@ -102,7 +96,6 @@
         pts.push({ x: kx, y: bowY + ky, z: 0.26 + kz, nx, ny, nz, r: 255, g: 70, b: 90, t: 0.2 });
       }
     }
-    // tails hanging below the banner
     for (const side of [-1, 1]) {
       for (let i = 0; i < 30; i++) {
         const t = i / 29;
@@ -118,58 +111,22 @@
     return pts;
   }
 
-  // Clear, classic ASCII rose: domed head with spiral grooves + scalloped outer petals
-  function buildRose(cfg) {
-    const { cx, cy, cz, dir, radius, start, tint } = cfg;
-    const basis = basisFromUp(dir[0], dir[1], dir[2]);
-    const pts = [];
-    const nr = 14, nt = 56;
-    for (let ir = 0; ir < nr; ir++) {
-      const rr = ir / (nr - 1); // 0 center -> 1 edge
-      for (let it = 0; it < nt; it++) {
-        const th = (it / nt) * Math.PI * 2;
-        const scallop = rr > 0.7 ? 0.08 * Math.cos(th * 5) : 0;
-        const R = (rr + scallop) * radius;
-        const h = radius * (0.42 * (1 - rr * rr) + (rr > 0.75 ? -0.08 * (rr - 0.75) * 4 : 0));
-        const lx = R * Math.cos(th), lz = R * Math.sin(th);
-        // Spiral groove pattern makes the petal swirl obvious
-        const phase = th + rr * 13.0;
-        const groove = Math.cos(phase) > 0.72 && rr < 0.82;
-        const lnx = Math.cos(th) * (0.3 + rr), lny = 1.0 - rr * 0.6, lnz = Math.sin(th) * (0.3 + rr);
-        let col;
-        if (groove) col = [70, 4, 16];
-        else if (rr > 0.84) col = [255, 120, 140];
-        else col = [235 - rr * 10, 28 + rr * 30, 50 + rr * 30];
-        pts.push({
-          lx, ly: h, lz, lnx, lny, lnz,
-          r: col[0] * tint, g: col[1] * tint, b: col[2] * tint,
-          rr, ch: groove ? '@' : (rr > 0.9 ? 'o' : null),
-        });
-      }
-    }
-    return { cx, cy, cz, basis, start, pts };
-  }
-
-  function buildRoses() {
-    // 7 big roses = much easier to read than many small ones
-    const S = [
-      { cx: 0.0, cy: 0.66, cz: 0.05, dir: [0, 0.55, 0.83], radius: 0.29, start: 2.0, tint: 1.05 },
-      { cx: -0.4, cy: 0.46, cz: 0.18, dir: [-0.3, 0.4, 0.87], radius: 0.27, start: 2.7, tint: 0.95 },
-      { cx: 0.41, cy: 0.47, cz: 0.17, dir: [0.3, 0.4, 0.87], radius: 0.27, start: 3.4, tint: 1.0 },
-      { cx: 0.0, cy: 0.22, cz: 0.42, dir: [0, 0.2, 0.98], radius: 0.29, start: 4.1, tint: 1.08 },
-      { cx: -0.6, cy: 0.16, cz: 0.12, dir: [-0.55, 0.3, 0.78], radius: 0.24, start: 4.8, tint: 0.92 },
-      { cx: 0.61, cy: 0.17, cz: 0.12, dir: [0.55, 0.3, 0.78], radius: 0.24, start: 5.4, tint: 0.98 },
-      { cx: 0.0, cy: 0.9, cz: -0.22, dir: [0, 0.75, 0.66], radius: 0.23, start: 6.0, tint: 0.9 },
-    ];
-    return S.map(buildRose);
-  }
+  // Roses: drawn as camera-facing ASCII spiral roses with a dark outline gap,
+  // so each rose is clearly separated from its neighbours.
+  const ROSES = [
+    { cx: 0.0, cy: 0.70, cz: 0.05, radius: 0.25, start: 2.0, spin: 0.0 },
+    { cx: -0.40, cy: 0.50, cz: 0.18, radius: 0.24, start: 2.7, spin: 1.3 },
+    { cx: 0.41, cy: 0.51, cz: 0.17, radius: 0.24, start: 3.4, spin: 2.6 },
+    { cx: 0.0, cy: 0.26, cz: 0.42, radius: 0.26, start: 4.1, spin: 0.7 },
+    { cx: -0.62, cy: 0.18, cz: 0.12, radius: 0.21, start: 4.8, spin: 3.9 },
+    { cx: 0.63, cy: 0.19, cz: 0.12, radius: 0.21, start: 5.4, spin: 5.1 },
+    { cx: 0.0, cy: 0.98, cz: -0.22, radius: 0.2, start: 6.0, spin: 4.4 },
+  ];
 
   function buildLeaves(rng) {
     const pts = [];
     const N = 12;
     for (let i = 0; i < N; i++) {
-      const ang = Math.PI * (0.05 + 0.9 * (i / (N - 1))) * (i % 2 ? 1 : 1) + (i % 2 ? 0 : Math.PI);
-      // Leaves only at the sides & back, so they frame (not cover) the roses
       const a = Math.PI * (0.88 + 1.24 * (i / (N - 1)));
       const bx = Math.cos(a) * 0.62, bz = Math.sin(a) * 0.4, by = 0.2 + rng() * 0.3;
       const basis = basisFromUp(Math.cos(a), 0.45 + rng() * 0.3, Math.sin(a) * 0.6 + 0.2);
@@ -189,18 +146,17 @@
             r: vein ? 70 : 30, g: vein ? 205 : 160, b: vein ? 90 : 55, u, start });
         }
       }
-      void ang;
     }
     return pts;
   }
 
   function buildFillers(rng) {
     const pts = [];
-    const centers = [[-0.2, 0.5, 0.36], [0.2, 0.5, 0.35], [-0.42, 0.68, 0.0], [0.42, 0.68, 0.0],
-      [-0.28, 0.2, 0.42], [0.28, 0.2, 0.42], [-0.66, 0.36, 0.05], [0.66, 0.36, 0.05]];
+    const centers = [[-0.21, 0.44, 0.4], [0.21, 0.44, 0.4], [-0.22, 0.86, -0.05], [0.22, 0.86, -0.05],
+      [-0.33, 0.14, 0.4], [0.33, 0.14, 0.4], [-0.6, 0.42, 0.1], [0.6, 0.42, 0.1]];
     centers.forEach(([cx, cy, cz], ci) => {
-      for (let d = 0; d < 7; d++) {
-        pts.push({ x: cx + (rng() - 0.5) * 0.14, y: cy + (rng() - 0.5) * 0.12, z: cz + 0.06,
+      for (let d = 0; d < 6; d++) {
+        pts.push({ x: cx + (rng() - 0.5) * 0.1, y: cy + (rng() - 0.5) * 0.1, z: cz + 0.35,
           ch: d % 3 ? '*' : 'o', start: 6.2 + ci * 0.18 + rng() * 0.3 });
       }
     });
@@ -218,24 +174,26 @@
   const hudSub = document.getElementById('hud-sub');
   const btnReplay = document.getElementById('btn-replay');
 
-  const zBuf = new Float32Array(TOTAL);
-  const chBuf = new Array(TOTAL);
-  const rBuf = new Uint8Array(TOTAL), gBuf = new Uint8Array(TOTAL), bBuf = new Uint8Array(TOTAL);
+  let zBuf, chBuf, rBuf, gBuf, bBuf;
+  function allocBuffers() {
+    TOTAL = COLS * ROWS;
+    zBuf = new Float32Array(TOTAL);
+    chBuf = new Array(TOTAL);
+    rBuf = new Uint8Array(TOTAL); gBuf = new Uint8Array(TOTAL); bBuf = new Uint8Array(TOTAL);
+  }
 
   const rng = mulberry32(20261206);
   const wrapPts = buildWrap();
   const bowPts = buildBow();
-  const roses = buildRoses();
   const leafPts = buildLeaves(rng);
   const fillerPts = buildFillers(rng);
 
   const snow = [];
-  for (let i = 0; i < 70; i++) {
-    snow.push({ x: (rng() - 0.5) * 3.6, y: (rng() - 0.5) * 3.4, z: -1 + rng() * 1.6,
+  for (let i = 0; i < 80; i++) {
+    snow.push({ x: (rng() - 0.5) * 4.2, y: (rng() - 0.5) * 4.4, z: -1 + rng() * 1.6,
       sp: 0.15 + rng() * 0.22, ph: rng() * 6.28, ch: ['.', '*', '+', "'"][i % 4], br: 0.4 + rng() * 0.55 });
   }
 
-  // Falling words (lyrics + sweet messages) — content comes from lyrics.js
   const WORDS = (window.FALLING_WORDS && window.FALLING_WORDS.length)
     ? window.FALLING_WORDS
     : [{ text: RIBBON_TEXT, type: 'msg' }, { text: 'Last Christmas', type: 'lyric' }];
@@ -244,26 +202,33 @@
   let nextWordAt = 0;
 
   const LIGHT = norm(-0.35, 0.65, 0.7);
+  const CAM = 3.6, FOV = 52;
+  let CX = 31, CY = 20;
 
   let cssW = 0, cssH = 0, cellW = 8, cellH = 14, fontSize = 13;
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const vw = window.innerWidth, vh = window.innerHeight;
-    cellH = Math.min((vh - 10) / ROWS, (vw - 8) / COLS / CHAR_ASPECT);
+    // Make sure a 50 x 46 area (the bouquet + margin) always fits, then fill the screen
+    cellH = Math.min((vh - 10) / 46, (vw - 8) / (50 * CHAR_ASPECT));
     cellW = cellH * CHAR_ASPECT;
+    COLS = Math.max(50, Math.floor((vw - 8) / cellW));
+    ROWS = Math.max(46, Math.floor((vh - 10) / cellH));
     fontSize = Math.max(7, cellH * 0.98);
     cssW = Math.ceil(cellW * COLS);
     cssH = Math.ceil(cellH * ROWS);
+    CX = COLS * 0.5;
+    CY = Math.max(ROWS * 0.44, ROWS - 25);
     canvas.style.width = cssW + 'px';
     canvas.style.height = cssH + 'px';
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    allocBuffers();
   }
   window.addEventListener('resize', resize);
   resize();
 
-  // Drag to tilt
   let dragging = false, lpx = 0, lpy = 0, uYaw = 0, uPitch = 0;
   canvas.addEventListener('pointerdown', (e) => { dragging = true; lpx = e.clientX; lpy = e.clientY; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener('pointermove', (e) => {
@@ -277,9 +242,8 @@
   canvas.addEventListener('pointercancel', endDrag);
 
   let cY = 1, sY = 0, cP = 1, sP = 0;
-  const CAM = 3.6, FOV = 52, CX = COLS * 0.5, CY = ROWS * 0.44;
 
-  // Returns [col, row, depthZ] (floats) or null
+  // Returns [col, row, depthZ, scale] or null
   function project(wx, wy, wz) {
     const x1 = wx * cY + wz * sY;
     const z1 = -wx * sY + wz * cY;
@@ -288,7 +252,13 @@
     const d = CAM - z2;
     if (d <= 0.3) return null;
     const k = FOV / d;
-    return [CX + (x1 * k) / CHAR_ASPECT, CY - y2 * k, z2];
+    return [CX + (x1 * k) / CHAR_ASPECT, CY - y2 * k, z2, k];
+  }
+
+  function put(idx, z, ch, r, g, b) {
+    if (z <= zBuf[idx]) return;
+    zBuf[idx] = z;
+    chBuf[idx] = ch; rBuf[idx] = r; gBuf[idx] = g; bBuf[idx] = b;
   }
 
   function plot(wx, wy, wz, nx, ny, nz, r, g, b, forced) {
@@ -298,11 +268,7 @@
     if (sx < 0 || sx >= COLS || sy < 0 || sy >= ROWS) return;
     const idx = sy * COLS + sx;
     if (p[2] <= zBuf[idx]) return;
-    zBuf[idx] = p[2];
-    if (forced) {
-      chBuf[idx] = forced; rBuf[idx] = r; gBuf[idx] = g; bBuf[idx] = b;
-      return;
-    }
+    if (forced) { put(idx, p[2], forced, r, g, b); return; }
     const nx1 = nx * cY + nz * sY;
     const nz1 = -nx * sY + nz * cY;
     const ny2 = ny * cP - nz1 * sP;
@@ -310,9 +276,56 @@
     const [ux, uy, uz] = norm(nx1, ny2, nz2);
     const dl = ux * LIGHT[0] + uy * LIGHT[1] + uz * LIGHT[2];
     const lum = clamp(0.28 + (dl > 0 ? dl : -dl * 0.25) * 0.75, 0.12, 1);
-    chBuf[idx] = RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 1, RAMP_LEN - 1)];
     const sh = 0.55 + 0.55 * lum;
-    rBuf[idx] = clamp(r * sh, 0, 255); gBuf[idx] = clamp(g * sh, 0, 255); bBuf[idx] = clamp(b * sh, 0, 255);
+    put(idx, p[2], RAMP[clamp(Math.floor(lum * (RAMP_LEN - 1)), 1, RAMP_LEN - 1)],
+      clamp(r * sh, 0, 255), clamp(g * sh, 0, 255), clamp(b * sh, 0, 255));
+  }
+
+  // Classic ASCII spiral rose, always facing the viewer
+  function drawRose(R, bloom, t) {
+    const p = project(R.cx, R.cy, R.cz);
+    if (!p) return;
+    const rad = R.radius * p[3] * (0.3 + 0.7 * bloom); // radius in rows
+    const outline = rad * 1.18;
+    const r0 = Math.floor(p[1] - outline), r1 = Math.ceil(p[1] + outline);
+    const c0 = Math.floor(p[0] - outline / CHAR_ASPECT), c1 = Math.ceil(p[0] + outline / CHAR_ASPECT);
+    const twist = R.spin + (1 - bloom) * 2.5 + Math.sin(t * 0.8 + R.spin) * 0.08;
+    for (let row = Math.max(0, r0); row <= Math.min(ROWS - 1, r1); row++) {
+      for (let col = Math.max(0, c0); col <= Math.min(COLS - 1, c1); col++) {
+        const dx = (col + 0.5 - p[0]) * CHAR_ASPECT;
+        const dy = row + 0.5 - p[1];
+        const dist = Math.hypot(dx, dy);
+        const d = dist / rad;
+        const ang = Math.atan2(dy, dx);
+        const edge = 1 + 0.07 * Math.cos(ang * 5 + twist); // scalloped petals
+        const idx = row * COLS + col;
+        const z = p[2] + 0.35 + (1 - Math.min(d, 1)) * 0.15;
+        if (d > edge) {
+          // Dark gap ring separates neighbouring roses
+          if (dist < outline) put(idx, z - 0.05, ' ', 0, 0, 0);
+          continue;
+        }
+        let ch, cr, cg, cb;
+        if (d < 0.2) {
+          ch = '@'; cr = 150; cg = 12; cb = 30;
+        } else {
+          const spiral = Math.sin(ang + d * 11 - twist);
+          if (spiral > 0.25) {
+            // petal face: brighter towards the rim, lit from upper-left
+            const lit = 0.75 + 0.25 * Math.cos(ang + 2.4);
+            ch = d > 0.78 ? '%' : '#';
+            cr = (205 + 50 * d) * lit; cg = (28 + 60 * d) * lit; cb = (48 + 60 * d) * lit;
+          } else {
+            // groove between petals
+            ch = d > 0.78 ? ')' : '(';
+            if (Math.cos(ang) < 0) ch = d > 0.78 ? '(' : ')';
+            cr = 115; cg = 10; cb = 26;
+          }
+          if (d > edge - 0.12) { ch = 'o'; cr = 255; cg = 125; cb = 145; } // bright rim
+        }
+        put(idx, z, ch, clamp(cr, 0, 255), clamp(cg, 0, 255), clamp(cb, 0, 255));
+      }
+    }
   }
 
   // =========================================================================
@@ -325,7 +338,7 @@
     const p = project(0, WAIST_Y, 0.22);
     if (!p) return;
     const x = p[0] * cellW, y = p[1] * cellH;
-    const fs = Math.max(11, cellH * 1.25);
+    const fs = Math.max(12, cellH * 1.2);
     ctx.font = `600 ${fs}px ${THAI_FONT}`;
     const tw = ctx.measureText(RIBBON_TEXT).width;
     const w = (tw + fs * 1.6) * (0.2 + 0.8 * alpha);
@@ -334,7 +347,6 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.translate(x, y);
-    // swallowtail ends
     ctx.fillStyle = '#7a0c1f';
     for (const side of [-1, 1]) {
       const ex = side * (w / 2);
@@ -347,7 +359,6 @@
       ctx.closePath();
       ctx.fill();
     }
-    // main band
     const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
     grad.addColorStop(0, '#e2304e');
     grad.addColorStop(0.55, '#b5182f');
@@ -363,7 +374,6 @@
     ctx.closePath();
     ctx.fill();
     ctx.shadowBlur = 0;
-    // text
     if (alpha > 0.6) {
       ctx.globalAlpha = (alpha - 0.6) / 0.4;
       ctx.fillStyle = '#fff4f6';
@@ -376,22 +386,44 @@
     ctx.restore();
   }
 
+  // Falling words stay OFF the bouquet: they use side margins when the screen is wide,
+  // otherwise they fall in the open sky above the bouquet and fade out before touching it.
+  function bouquetBounds() {
+    const k = FOV / CAM;
+    const halfW = (1.22 * k / CHAR_ASPECT) * cellW;
+    const top = (CY - 1.32 * k) * cellH;
+    return { left: CX * cellW - halfW, right: CX * cellW + halfW, top };
+  }
+
   function updateFallingWords(t, dt) {
+    const B = bouquetBounds();
     if (t > 7.5 && t >= nextWordAt) {
       const w = WORDS[wordIdx % WORDS.length];
       wordIdx++;
-      const fs = Math.max(12, cellH * (w.type === 'msg' ? 1.25 : 1.1));
+      const fs = Math.max(13, cellH * (w.type === 'msg' ? 1.2 : 1.05));
       ctx.font = `500 ${fs}px ${THAI_FONT}`;
       const tw = ctx.measureText(w.text).width;
-      const margin = 8;
-      const x = margin + tw / 2 + Math.random() * Math.max(1, cssW - tw - margin * 2);
-      falling.push({ text: w.text, type: w.type, x, y: -fs, fs, sp: cssH * (0.06 + Math.random() * 0.03), ph: Math.random() * 6.28 });
-      nextWordAt = t + 2.2 + Math.random() * 1.0;
+      const pad = 10;
+      const zones = [];
+      if (B.left - pad * 2 > tw) zones.push([pad + tw / 2, B.left - pad - tw / 2]);
+      if (cssW - B.right - pad * 2 > tw) zones.push([B.right + pad + tw / 2, cssW - pad - tw / 2]);
+      let x, limit;
+      if (zones.length) {
+        const zn = zones[Math.floor(Math.random() * zones.length)];
+        x = zn[0] + Math.random() * Math.max(0, zn[1] - zn[0]);
+        limit = cssH + fs;
+      } else {
+        x = pad + tw / 2 + Math.random() * Math.max(1, cssW - tw - pad * 2);
+        limit = B.top;
+      }
+      falling.push({ text: w.text, type: w.type, x, y: -fs, fs, limit,
+        sp: Math.max(24, (limit + fs) / 9), ph: Math.random() * 6.28 });
+      nextWordAt = t + 1.8 + Math.random() * 0.8;
     }
     for (let i = falling.length - 1; i >= 0; i--) {
       const f = falling[i];
       f.y += f.sp * dt;
-      if (f.y > cssH + f.fs) falling.splice(i, 1);
+      if (f.y > f.limit) falling.splice(i, 1);
     }
   }
 
@@ -399,11 +431,13 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const f of falling) {
-      const fade = Math.min(1, (f.y + f.fs) / (cssH * 0.12)) * Math.min(1, (cssH - f.y) / (cssH * 0.15));
-      ctx.globalAlpha = clamp(fade, 0, 1) * 0.6;
+      const span = f.limit + f.fs;
+      const fadeIn = clamp((f.y + f.fs) / (span * 0.15), 0, 1);
+      const fadeOut = clamp((f.limit - f.y) / (span * 0.25), 0, 1);
+      ctx.globalAlpha = fadeIn * fadeOut * 0.9;
       ctx.font = `500 ${f.fs}px ${THAI_FONT}`;
       ctx.fillStyle = f.type === 'msg' ? '#ff8da1' : '#dfe8ff';
-      ctx.fillText(f.text, f.x + Math.sin(t * 0.9 + f.ph) * cellW * 1.5, f.y);
+      ctx.fillText(f.text, f.x + Math.sin(t * 0.9 + f.ph) * cellW, f.y);
     }
     ctx.globalAlpha = 1;
   }
@@ -429,59 +463,40 @@
     const t = (now - t0) / 1000;
 
     if (!dragging) { uYaw *= Math.pow(0.22, dt); uPitch *= Math.pow(0.22, dt); }
-    const yaw = Math.sin(t * 0.6) * 0.17 + uYaw;
+    const yaw = Math.sin(t * 0.6) * 0.15 + uYaw;
     const pitch = 0.14 + Math.sin(t * 0.4) * 0.04 + uPitch;
     cY = Math.cos(yaw); sY = Math.sin(yaw); cP = Math.cos(pitch); sP = Math.sin(pitch);
 
     zBuf.fill(-1e9);
     chBuf.fill('');
 
-    // snow
     for (const f of snow) {
       f.y -= f.sp * dt;
-      if (f.y < -1.8) { f.y = 1.7; f.x = (rng() - 0.5) * 3.6; }
+      if (f.y < -2.2) { f.y = 2.2; f.x = (rng() - 0.5) * 4.2; }
       const v = clamp(210 * f.br * (0.75 + 0.25 * Math.sin(t * 2 + f.ph)), 50, 235);
       plot(f.x + Math.sin(t * 0.5 + f.ph) * 0.1, f.y, f.z, 0, 0, 1, v * 0.92, v * 0.96, v, f.ch);
     }
 
-    // wrap
     const wp = easeOut(t / 2.3);
     for (const p of wrapPts) if (p.u <= wp) plot(p.x, p.y, p.z, p.nx, p.ny, p.nz, p.r, p.g, p.b, null);
 
-    // bow
     const bp = smoothstep(1.3, 2.5, t);
     for (const p of bowPts) if (p.t <= bp) plot(p.x, p.y, p.z, p.nx, p.ny, p.nz, p.r, p.g, p.b, null);
 
-    // leaves
     for (const p of leafPts) {
       const lp = smoothstep(p.start, p.start + 0.9, t);
       if (lp > 0 && p.u <= lp) plot(p.x, p.y, p.z, p.nx, p.ny, p.nz, p.r, p.g, p.b, null);
     }
 
-    // roses
     let bloomed = 0;
-    for (let ri = 0; ri < roses.length; ri++) {
-      const R = roses[ri];
+    for (const R of ROSES) {
       const age = t - R.start;
       if (age <= 0) continue;
       const bloom = easeOut(age / 1.1);
       if (bloom > 0.85) bloomed++;
-      const s = (0.3 + 0.7 * bloom) * (1 + 0.012 * Math.sin(t * 1.3 + ri));
-      const { r: br, u: bu, f: bf } = R.basis;
-      for (const p of R.pts) {
-        if (p.rr > bloom * 1.05) continue;
-        const lx = p.lx * s, ly = p.ly * s, lz = p.lz * s;
-        const wx = R.cx + br[0] * lx + bu[0] * ly + bf[0] * lz;
-        const wy = R.cy + br[1] * lx + bu[1] * ly + bf[1] * lz;
-        const wz = R.cz + br[2] * lx + bu[2] * ly + bf[2] * lz;
-        const nx = br[0] * p.lnx + bu[0] * p.lny + bf[0] * p.lnz;
-        const ny = br[1] * p.lnx + bu[1] * p.lny + bf[1] * p.lnz;
-        const nz = br[2] * p.lnx + bu[2] * p.lny + bf[2] * p.lnz;
-        plot(wx, wy, wz, nx, ny, nz, p.r, p.g, p.b, p.ch);
-      }
+      drawRose(R, bloom, t);
     }
 
-    // baby's breath
     for (let i = 0; i < fillerPts.length; i++) {
       const p = fillerPts[i];
       if (t < p.start) continue;
@@ -491,11 +506,10 @@
 
     updateFallingWords(t, dt);
 
-    // ---- paint ----
     ctx.fillStyle = '#050507';
     ctx.fillRect(0, 0, cssW, cssH);
 
-    drawFallingWords(t); // behind the bouquet
+    drawFallingWords(t);
 
     ctx.font = `600 ${fontSize.toFixed(2)}px ui-monospace, "Cascadia Code", Consolas, monospace`;
     ctx.textAlign = 'center';
@@ -507,7 +521,7 @@
       for (let col = 0; col < COLS; col++) {
         const idx = off + col;
         const ch = chBuf[idx];
-        if (!ch) continue;
+        if (!ch || ch === ' ') continue;
         const st = `rgb(${rBuf[idx]},${gBuf[idx]},${bBuf[idx]})`;
         if (st !== lastStyle) { ctx.fillStyle = st; lastStyle = st; }
         ctx.fillText(ch, (col + 0.5) * cellW, yy);
@@ -516,15 +530,14 @@
 
     drawRibbonBanner(smoothstep(2.3, 3.4, t));
 
-    // HUD
     if (++tick % 5 === 0) {
       hudFps.textContent = `${fps.toFixed(1)} fps`;
       hudTime.textContent = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
       if (t < GROW) {
         hudStatus.textContent = `growing ${Math.min(99.9, (t / GROW) * 100).toFixed(1)}%`;
-        hudSub.textContent = `roses ${bloomed}/${roses.length}`;
+        hudSub.textContent = `roses ${bloomed}/${ROSES.length}`;
       } else {
-        hudStatus.textContent = `roses ${roses.length}/${roses.length}`;
+        hudStatus.textContent = `roses ${ROSES.length}/${ROSES.length}`;
         hudSub.textContent = 'lyrics falling ❄';
       }
     }
