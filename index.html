@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="description" content="3D ASCII Flower Bouquet — มาง้ออะหายงอลได้ไหม" />
+  <title>flower_bouquet.ascii</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050507;
+      --hud: rgba(210, 215, 228, 0.58);
+      --hud-dim: rgba(155, 162, 178, 0.42);
+      --hud-bright: rgba(240, 244, 255, 0.86);
+      --accent: rgba(235, 72, 92, 0.9);
+      --border: rgba(255, 255, 255, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--hud);
+      font-family: ui-monospace, "Cascadia Code", "JetBrains Mono", "Fira Code", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+    }
+
+    canvas#ascii {
+      display: block;
+      cursor: grab;
+    }
+
+    canvas#ascii:active {
+      cursor: grabbing;
+    }
+
+    /* Crimson Silk Ribbon Banner ("มาง้ออะหายงอลได้ไหม") */
+    .ribbon-wrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(76px, calc(env(safe-area-inset-bottom) + 70px));
+      transform: translateX(-50%) scaleX(0.15) translateY(10px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      transition:
+        opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100vw - 36px);
+    }
+
+    .ribbon-wrap.visible {
+      opacity: 1;
+      transform: translateX(-50%) scaleX(1) translateY(0);
+    }
+
+    .ribbon-body {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 26px;
+      background: linear-gradient(180deg, #d82442 0%, #a9152f 52%, #860e24 100%);
+      color: #fff6f7;
+      font-family: "Noto Sans Thai", system-ui, -apple-system, sans-serif;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      border-radius: 3px;
+      border-top: 1px solid rgba(255, 195, 205, 0.45);
+      border-bottom: 1px solid rgba(255, 165, 180, 0.25);
+      box-shadow:
+        0 8px 26px rgba(190, 22, 52, 0.38),
+        0 0 18px rgba(235, 58, 86, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      text-shadow: 0 1px 3px rgba(60, 4, 14, 0.65);
+    }
+
+    /* Left & right swallowtail ribbon ends */
+    .ribbon-body::before,
+    .ribbon-body::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      width: 24px;
+      height: 100%;
+      background: linear-gradient(180deg, #9d122b 0%, #6d0b1c 100%);
+      z-index: -1;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .ribbon-body::before {
+      left: -17px;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%);
+    }
+
+    .ribbon-body::after {
+      right: -17px;
+      clip-path: polygon(0 0, 100% 0, 66% 50%, 100% 100%, 0 100%);
+    }
+
+    /* Subtle terminal top-right telemetry */
+    .hud-top {
+      position: fixed;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(14px, env(safe-area-inset-right));
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      color: var(--hud-dim);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(235, 72, 92, 0.75);
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.55; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* Bottom-left terminal status */
+    .hud-bottom-left {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 11.5px;
+      line-height: 1.35;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-title {
+      color: var(--hud-bright);
+      font-weight: 500;
+    }
+
+    .hud-line {
+      color: var(--hud);
+    }
+
+    .hud-line-dim {
+      color: var(--hud-dim);
+      font-size: 10.5px;
+    }
+
+    /* Bottom-right controls: Music + Replay */
+    .hud-bottom-right {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      z-index: 15;
+    }
+
+    .btn-terminal {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--hud);
+      font-family: "Noto Sans Thai", ui-monospace, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      padding: 7px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn-terminal:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--hud-bright);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-terminal:active {
+      transform: scale(0.96);
+    }
+
+    .btn-terminal.playing {
+      border-color: rgba(235, 72, 92, 0.55);
+      color: #ffd9df;
+      background: rgba(216, 36, 66, 0.22);
+      box-shadow: 0 0 12px rgba(235, 72, 92, 0.22);
+    }
+
+    .yt-hidden {
+      position: fixed;
+      width: 200px;
+      height: 200px;
+      left: -9999px;
+      top: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .gift {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #050507;
+      cursor: pointer;
+      transition: opacity 0.7s ease;
+    }
+    .gift > * { opacity: 0; transition: opacity 0.5s ease; }
+    .gift.ready > * { opacity: 1; }
+    .gift.hidden { opacity: 0; pointer-events: none; }
+    .gift-art {
+      color: #e8344f;
+      font-size: 13px;
+      line-height: 1.15;
+      text-shadow: 0 0 10px rgba(232, 52, 79, 0.5);
+      animation: bob 2.2s ease-in-out infinite;
+    }
+    .gift-text {
+      font-family: "Noto Sans Thai", sans-serif;
+      font-size: 18px;
+      color: #ffe3e8;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .gift-sub { font-size: 11px; color: var(--hud-dim); letter-spacing: 0.15em; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+    @media (max-width: 480px) {
+      .hud-top { font-size: 10px; }
+      .hud-bottom-left { font-size: 10.5px; }
+      .hud-line-dim { font-size: 9.5px; }
+      .btn-terminal { font-size: 11px; padding: 8px 11px; }
+      .ribbon-body { font-size: 15px; padding: 8px 22px; }
+      .ribbon-wrap { bottom: max(72px, calc(env(safe-area-inset-bottom) + 68px)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="ascii" aria-label="3D ASCII Flower Bouquet Animation"></canvas>
+  </div>
+
+  <!-- Tap-to-open gift (only shown if the browser blocks autoplay with sound) -->
+  <div id="gift-overlay" class="gift">
+    <pre class="gift-art">
+     .-""-.  .-""-.
+    /  _   \/   _  \
+    \ (_)  ||  (_) /
+  .--'-----''-----'--.
+  |    ♥   ♥   ♥     |
+  |------------------|
+  |        ||        |
+  |        ||        |
+  '--------''--------'</pre>
+    <div class="gift-text">แตะเพื่อเปิดของขวัญ 🎁</div>
+    <div class="gift-sub">tap to open</div>
+  </div>
+
+  <div class="hud-top">
+    <span class="hud-dot"></span>
+    <span id="hud-fps">60.0 fps</span>
+    <span>·</span>
+    <span id="hud-time">00:00</span>
+  </div>
+
+  <div class="hud-bottom-left">
+    <div class="hud-title">flower_bouquet.ascii</div>
+    <div class="hud-line" id="hud-status">growing 0.0%</div>
+    <div class="hud-line-dim" id="hud-sub">roses 0/10</div>
+  </div>
+
+  <div class="hud-bottom-right">
+    <button id="btn-music" class="btn-terminal" type="button" title="Play / Pause Last Christmas">
+      <span id="music-label">♪ เปิดเพลง</span>
+    </button>
+    <button id="btn-replay" class="btn-terminal" type="button" title="Replay growth animation">↻ replay</button>
+  </div>
+
+  <div class="yt-hidden" aria-hidden="true">
+    <div id="yt-player"></div>
+  </div>
+
+  <script src="./lyrics.js"></script>
+  <script src="./bouquet.js"></script>
+  <script src="./music.js"></script>
+</body>
+</html>
